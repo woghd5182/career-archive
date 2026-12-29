@@ -938,16 +938,20 @@ img{max-width:100%}
     var box = $('#platChips');
     var counts = {}, order = [];
     items.forEach(function(el){
-      if (!matchTab(el)) return;
+      if (!matchTab(el) || !matchQ(el) || !matchYear(el)) return;
       var p = el.getAttribute('data-plat');
       if (!counts[p]) { counts[p] = 0; order.push(p); }
       counts[p]++;
     });
     var total = 0; order.forEach(function(p){ total += counts[p]; });
+    if (state.plat !== 'all' && !counts[state.plat]) {
+      counts[state.plat] = 0;
+      if (order.indexOf(state.plat) < 0) order.push(state.plat);
+    }
     order.sort(function(a, b){ return counts[b] - counts[a] || (a < b ? -1 : 1); });
-    if (state.plat !== 'all' && !counts[state.plat]) state.plat = 'all';
+    var shown = order.filter(function(p){ return counts[p] > 0 || p === state.plat; });
     var h = '<button class="chipbtn' + (state.plat === 'all' ? ' is-on' : '') + '" type="button" data-plat="all">전체 <span class="cnt">' + total + '</span></button>';
-    order.forEach(function(p){
+    shown.forEach(function(p){
       h += '<button class="chipbtn' + (state.plat === p ? ' is-on' : '') + '" type="button" data-plat="' + escAttr(p) + '">' + escHtml(p) + ' <span class="cnt">' + counts[p] + '</span></button>';
     });
     box.innerHTML = h;
@@ -955,31 +959,21 @@ img{max-width:100%}
   function escAttr(s){ return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function escHtml(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
-  function syncPlatChips(){
-    $$('#platChips .chipbtn').forEach(function(b){
-      b.classList.toggle('is-on', b.getAttribute('data-plat') === state.plat);
-    });
-  }
-
   function buildYearChips(){
     var box = $('#yearChips');
     var counts = {all:0, '2027':0, '2026':0, '2025':0, le2024:0, unknown:0};
     items.forEach(function(el){
-      if (!matchTab(el)) return;
+      if (!matchTab(el) || !matchQ(el) || !matchPlat(el)) return;
       counts.all++;
       counts[yearBucket(el)]++;
     });
     var order = ['all', '2027', '2026', '2025', 'le2024', 'unknown'];
     var h = '';
     order.forEach(function(k){
+      if (k !== 'all' && k !== '2027' && k !== state.year && !counts[k]) return;
       h += '<button class="chipbtn' + (state.year === k ? ' is-on' : '') + '" type="button" data-yearf="' + k + '">' + YEAR_LABEL[k] + ' <span class="cnt">(' + counts[k] + ')</span></button>';
     });
     box.innerHTML = h;
-  }
-  function syncYearChips(){
-    $$('#yearChips .chipbtn').forEach(function(b){
-      b.classList.toggle('is-on', b.getAttribute('data-yearf') === state.year);
-    });
   }
 
   function updateAccessCounts(baseList){
@@ -1026,8 +1020,8 @@ img{max-width:100%}
     more.textContent = '더 보기 (' + remain + '건 남음)';
     $('#empty').hidden = filtered.length !== 0;
     updateAccessCounts(base);
-    syncYearChips();
-    syncPlatChips();
+    buildYearChips();
+    buildPlatChips();
   }
 
   // ---------------- tabs
